@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { collectFields, escapeCell, findRecords, flattenRecord, toCSV, toFieldPath } from './csv'
+import { collectFields, escapeCell, findRecords, flattenRecord, toCSV, toFieldPath, toTSV } from './csv'
 
 describe('toFieldPath', () => {
   it('turns numeric segments into brackets, including multi-digit ones', () => {
@@ -58,5 +58,15 @@ describe('toCSV', () => {
   it('builds a header and rows in field order with empty cells for gaps', () => {
     const rows = [{ id: 1, user: { name: 'Ann' } }, { id: 2 }].map(flattenRecord)
     expect(toCSV(rows, ['user.name', 'id'])).toBe('user.name,id\r\nAnn,1\r\n,2')
+  })
+})
+
+describe('column labels and TSV', () => {
+  const rows = [{ id: 1, note: 'a\tb\nc' }].map(flattenRecord)
+  it('renames columns in the header', () => {
+    expect(toCSV(rows, [{ field: 'id', label: 'Order ID' }])).toBe('Order ID\r\n1')
+  })
+  it('keeps each record on one TSV row', () => {
+    expect(toTSV(rows, ['id', 'note'])).toBe('id\tnote\n1\ta b c')
   })
 })

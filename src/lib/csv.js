@@ -35,7 +35,7 @@ export const collectFields = flatRecords => {
   return [...seen]
 }
 
-const toText = value => {
+export const toText = value => {
   if (value === undefined || value === null) return ''
   if (typeof value === 'object') return JSON.stringify(value) // empty {} or [] left by flatten
   return String(value)
@@ -43,7 +43,7 @@ const toText = value => {
 
 // Spreadsheet apps run cells that start with = + - @ as formulas.
 // Prefix those with an apostrophe unless the cell is a plain number.
-const guardFormula = text =>
+export const guardFormula = text =>
   /^[=+\-@\t\r]/.test(text) && !/^[+-]?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(text)
     ? `'${text}`
     : text
@@ -54,16 +54,28 @@ export const escapeCell = value => {
   return /[",\r\n]|^\s|\s$/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
-export const toCSV = (flatRecords, fields) => {
-  const lines = [fields.map(escapeCell).join(',')]
-  for (const record of flatRecords) lines.push(fields.map(field => escapeCell(record[field])).join(','))
+// columns: field names, or { field, label } to rename a column in the output.
+const normalize = columns => columns.map(c => (typeof c === 'string' ? { field: c, label: c } : { field: c.field, label: c.label || c.field }))
+
+export const toCSV = (flatRecords, columns) => {
+  const cols = normalize(columns)
+  const lines = [cols.map(c => escapeCell(c.label)).join(',')]
+  for (const record of flatRecords) lines.push(cols.map(c => escapeCell(record[c.field])).join(','))
   return lines.join('\r\n')
 }
 
-// Downloads text as a file. A Blob keeps characters like # intact, which the v1 data URL cut off.
-export const downloadCSV = (csv, filename = 'filtable_report.csv') => {
-  // The byte-order mark tells Excel the file is UTF-8.
-  const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' })
+// Tab-separated text for pasting into Google Sheets or Excel. Tabs and line breaks
+// inside a cell become spaces so every record stays on one row.
+export const toTSV = (flatRecords, columns) => {
+  const cols = normalize(columns)
+  const cell = value => guardFormula(toText(value)).replace(/[\t\r\n]+/g, ' ')
+  const lines = [cols.map(c => cell(c.label)).join('\t')]
+  for (const record of flatRecords) lines.push(cols.map(c => cell(record[c.field])).join('\t'))
+  return lines.join('\n')
+}
+
+// Downloads a Blob as a file. A Blob keeps characters like # intact, which the v1 data URL cut off.
+export const downloadBlob = (blob, filename) => {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
@@ -73,3 +85,7 @@ export const downloadCSV = (csv, filename = 'filtable_report.csv') => {
   link.remove()
   URL.revokeObjectURL(url)
 }
+
+// The byte-order mark tells Excel the file is UTF-8.
+export const downloadCSV = (csv, filename = 'filtable_report.csv') =>
+  downloadBlob(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }), filename)

@@ -2,6 +2,7 @@ import ConverterContextProvider from './context/ConverterContext'
 import './App.css'
 import Header from './components/Header'
 import Form from './components/Form'
+import ErrorBox from './components/ErrorBox'
 import FieldList from './components/FieldList'
 
 const App = () => (
@@ -9,6 +10,7 @@ const App = () => (
     <ConverterContextProvider>
       <Header />
       <Form />
+      <ErrorBox />
       <FieldList />
     </ConverterContextProvider>
   </div>

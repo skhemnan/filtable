@@ -1,8 +1,7 @@
-import { useContext } from 'react'
-import { ConverterContext } from '../context/ConverterContext'
+import { useConverter } from '../context/ConverterContext'
 
 const Field = ({ field }) => {
-  const { handleChecked } = useContext(ConverterContext)
+  const { handleChecked, setLabel } = useConverter()
   return (
     <li className="field">
       <button
@@ -14,6 +13,15 @@ const Field = ({ field }) => {
         onClick={() => handleChecked(field.id)}
       />
       <span className="field-title">{field.title}</span>
+      {field.selected && (
+        <input
+          className="label-input"
+          value={field.label}
+          placeholder="Column name"
+          aria-label={`Column name for ${field.title}`}
+          onChange={e => setLabel(field.id, e.target.value)}
+        />
+      )}
     </li>
   )
 }
