@@ -142,3 +142,33 @@ li {
  outline: none;
  transition: all 0.5s
 }
+
+.error {
+	color: #b00020;
+	font-size: 16px;
+	margin-top: 12px;
+	padding: 0 12px;
+}
+
+.field-summary {
+	display: flex;
+	justify-content: center;
+	gap: 16px;
+	color: #555;
+	font-size: 16px;
+}
+
+.link-btn {
+	background: none;
+	border: none;
+	color: #00803d;
+	cursor: pointer;
+	font-size: 16px;
+	text-decoration: underline;
+	padding: 0;
+}
+
+.btn:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
