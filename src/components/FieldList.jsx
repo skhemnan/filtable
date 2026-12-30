@@ -1,16 +1,16 @@
 import { useConverter } from '../context/ConverterContext'
-import { downloadCSV, toCSV } from '../lib/csv'
 import ArrayPicker from './ArrayPicker'
 import Field from './Field'
+import ExportBar from './ExportBar'
 
 const FieldList = () => {
-  const { fields, records, columns, setAll } = useConverter()
+  const { fields, records, setAll } = useConverter()
   if (!fields.length) return null
 
   return (
     <div>
       <div className="field-list-container">
-        <h3>Select the Fields you want on your CSV:</h3>
+        <h3>Pick the fields for your spreadsheet</h3>
         <ArrayPicker />
         <p className="field-summary">
           {records.length} {records.length === 1 ? 'row' : 'rows'}, {fields.length} fields
@@ -23,11 +23,7 @@ const FieldList = () => {
           ))}
         </ul>
       </div>
-      <div className="btn-container">
-        <button onClick={() => downloadCSV(toCSV(records, columns))} className="btn generate-btn" disabled={!columns.length}>
-          Generate CSV
-        </button>
-      </div>
+      <ExportBar />
     </div>
   )
 }

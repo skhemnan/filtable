@@ -1,9 +1,10 @@
-import { createContext, useContext, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { collectFields, flattenRecord } from '../lib/csv'
 import { ApiError, callApi } from '../lib/api'
 import { buildRequest, emptyAuth } from '../lib/request'
 import { defaultRecordsPath, findArrays, recordsAt } from '../lib/records'
 import { nextPageUrl } from '../lib/pagination'
+import { loadRecipes, makeRecipe, recipeFromHash, saveRecipes } from '../lib/recipes'
 
 export const ConverterContext = createContext()
 export const useConverter = () => useContext(ConverterContext)
@@ -37,6 +38,24 @@ const ConverterContextProvider = ({ children }) => {
   const [fields, setFields] = useState([])
   const [status, setStatus] = useState({ loading: false, error: null, info: '' })
   const runId = useRef(0)
+  const [recipes, setRecipes] = useState(loadRecipes)
+  const pendingRecipe = useRef(null) // columns to apply on the next load (from a recipe or share link)
+
+  // A share link (#recipe=...) fills in the form; the user adds their key and presses Get Fields.
+  useEffect(() => {
+    const shared = recipeFromHash(window.location.hash)
+    if (!shared) return
+    pendingRecipe.current = shared
+    setFormState(current => ({
+      ...current,
+      source: 'url',
+      url: shared.url,
+      auth: { ...emptyAuth(), ...shared.auth },
+      pagination: { ...current.pagination, ...shared.pagination },
+    }))
+    setStatus({ loading: false, error: null, info: `Loaded the shared recipe "${shared.name}". Add your key if the API needs one, then press Get Fields.` })
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  }, [])
 
   const setForm = patch => setFormState(current => ({ ...current, ...patch }))
 
@@ -99,9 +118,10 @@ const ConverterContextProvider = ({ children }) => {
   }
 
   // Loads data from the chosen source. `options.recipe` (milestone 4) can preset the row path and columns.
-  const load = async ({ file, recipe } = {}) => {
+  const load = async ({ file, recipe = pendingRecipe.current, overrides = {} } = {}) => {
     const run = ++runId.current
-    const settings = { ...form, recordsPath: recipe?.recordsPath }
+    pendingRecipe.current = null
+    const settings = { ...form, ...overrides, recordsPath: recipe?.recordsPath }
     setStatus({ loading: true, error: null, info: '' })
     reset()
     try {
@@ -141,6 +161,37 @@ const ConverterContextProvider = ({ children }) => {
 
   const setAll = selected => setFields(current => current.map(field => ({ ...field, selected })))
 
+  // Saves the current export as a recipe. Returns the query parameters that were left out as secrets.
+  const saveRecipe = name => {
+    const { recipe, removed } = makeRecipe({ name, form, recordsPath, columns })
+    const next = [recipe, ...recipes]
+    setRecipes(next)
+    saveRecipes(next)
+    return { recipe, removed }
+  }
+
+  const deleteRecipe = id => {
+    const next = recipes.filter(r => r.id !== id)
+    setRecipes(next)
+    saveRecipes(next)
+  }
+
+  // Fills the form from a recipe. Runs it now if no key is needed or the key for that auth type is already typed in.
+  const runRecipe = recipe => {
+    const sameAuth = form.auth.type === recipe.auth.type && (form.auth.name ?? '') === (recipe.auth.name ?? '')
+    const auth = sameAuth ? form.auth : { ...emptyAuth(), ...recipe.auth }
+    const overrides = { source: 'url', url: recipe.url, auth, pagination: { ...form.pagination, ...recipe.pagination } }
+    setFormState(current => ({ ...current, ...overrides }))
+    const hasSecret = auth.type === 'none' || Boolean(auth.token || auth.value || auth.username || auth.password)
+    if (hasSecret) {
+      load({ recipe, overrides })
+    } else {
+      pendingRecipe.current = recipe
+      reset()
+      setStatus({ loading: false, error: null, info: `Add your key for "${recipe.name}", then press Get Fields.` })
+    }
+  }
+
   const columns = fields.filter(field => field.selected).map(field => ({ field: field.title, label: field.label || field.title }))
 
   return (
@@ -149,6 +200,7 @@ const ConverterContextProvider = ({ children }) => {
         form, setForm, load, status, setStatus,
         arrays, recordsPath, setRecordsPath,
         records, fields, setFields, columns, handleChecked, setLabel, setAll,
+        recipes, saveRecipe, deleteRecipe, runRecipe,
       }}
     >
       {children}

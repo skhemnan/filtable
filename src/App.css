@@ -162,3 +162,13 @@ li { list-style: none; font-size: 20px; padding: 5px; }
 .unselected-btn { background: none; }
 .unselected-btn:hover { background-color: var(--shadow); }
 .selected-btn { background: var(--green); }
+
+.recipe-name { justify-content: center; margin-top: 8px; }
+.recipe-name input { max-width: 380px; }
+
+.recipes { margin-top: 30px; border-top: solid 2px var(--border); padding-top: 10px; }
+.recipes h4 { font-size: 20px; margin: 8px 0; }
+.recipe { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 16px; flex-wrap: wrap; border-bottom: solid 1px #e6e6e6; }
+.recipe-actions { display: flex; gap: 14px; }
+.link-btn.danger { color: #b00020; }
+.link-btn:disabled { opacity: 0.5; cursor: not-allowed; }

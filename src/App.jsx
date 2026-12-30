@@ -4,6 +4,7 @@ import Header from './components/Header'
 import Form from './components/Form'
 import ErrorBox from './components/ErrorBox'
 import FieldList from './components/FieldList'
+import Recipes from './components/Recipes'
 
 const App = () => (
   <div className="main">
@@ -12,6 +13,7 @@ const App = () => (
       <Form />
       <ErrorBox />
       <FieldList />
+      <Recipes />
     </ConverterContextProvider>
   </div>
 )
